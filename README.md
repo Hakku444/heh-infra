@@ -6,4 +6,4 @@ Automatisation du déploiement d'une infrastructure AWS avec Terraform et GitHub
 
 | Date | Problème | Résolution |
 |---|---|---|
-| 14/12/2026 | Les noms de buckets S3 ne sont pas uniques à l'échelle mondiale. | Ajouter l'identifiant du compte AWS, récupéré à l'exécution, au nom du bucket. |
+| 14/12/2026 | Les noms de buckets S3 doivent être uniques à l'échelle mondiale. | Ajouter un suffixe aléatoire fixe et vérifier sa disponibilité. |
