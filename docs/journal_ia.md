@@ -1,4 +1,5 @@
 | Date et étape  | Outil IA et objectif                                                                   | Retenu                                                                     | Vérifié / modifié / rejeté                                               |
 | -------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | 14/12, étape 1 | Assistant IA : comprendre quels fichiers et dossiers créer pour la fiche 1             | Le dépôt reste minimal à cette étape, avec le .gitignore en premier commit | J'ai comparé avec la fiche 1 et j'ai gardé uniquement ce qu'elle demande |
+| 14/12, étape 2 | Assistant IA : comprendre l'architecture et suivre le workflow Git                    | L'IA m'aide à comprendre les composants et dépendances, appliquer GitHub Flow et respecter Conventional Commits | J'ai vérifié les propositions, les diffs et les messages avant validation |
                                 
