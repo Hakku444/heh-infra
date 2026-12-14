@@ -40,7 +40,7 @@ heh-infra/
 
 ## Buckets d'état
 
-Le suffixe fixe choisi aléatoirement est `4822856` (ce n'est pas un identifiant de compte AWS). Les noms utilisés en région `us-east-1` sont :
+Le suffixe fixe choisi aléatoirement est `4822856`. Les noms utilisés en région `us-east-1` sont :
 
 | Environnement | Bucket |
 |---|---|
@@ -48,11 +48,10 @@ Le suffixe fixe choisi aléatoirement est `4822856` (ce n'est pas un identifiant
 | staging | `heh-tfstate-staging-4822856` |
 | prod | `heh-tfstate-prod-4822856` |
 
-Les noms S3 doivent être uniques à l'échelle mondiale. Vérifier leur disponibilité avant de créer les buckets.
 
 ## Déployer dev
 
-Prérequis : Terraform 1.10 ou plus récent, AWS CLI configuré et accès AWS autorisé. Depuis la racine du dépôt, créer d'abord les buckets (dans Git Bash ou WSL) :
+Prérequis : Terraform 1.10 ou plus récent, AWS CLI configuré et accès AWS autorisé. Depuis la racine du dépôt, créer d'abord les buckets
 
 ```bash
 bash scripts/create_bucket.sh
@@ -70,16 +69,6 @@ terraform -chdir=terraform/environments/dev/application plan
 terraform -chdir=terraform/environments/dev/application apply
 ```
 
-## Détruire dev
-
-Détruire dans l'ordre inverse, l'application puis le réseau. Terraform demande confirmation avant chaque destruction :
-
-```bash
-terraform -chdir=terraform/environments/dev/application destroy
-terraform -chdir=terraform/environments/dev/network destroy
-```
-
-Les buckets S3 d'état ne sont pas supprimés par ces commandes.
 
 ## Problèmes rencontrés
 
@@ -92,3 +81,4 @@ Les buckets S3 d'état ne sont pas supprimés par ces commandes.
 | Fiche | Durée |
 |---:|---:|
 | 1 | 20 min |
+| 2 | 40 min |
