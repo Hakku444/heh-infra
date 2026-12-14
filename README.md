@@ -89,4 +89,4 @@ terraform -chdir=terraform/environments/dev/network destroy
 | Fiche | Durée |
 |---:|---:|
 | 1 | 20 min |
-| 2 | 40 min |
+| 2 | 1h20   |
