@@ -31,7 +31,33 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
 
       - name: Format
+        id: fmt
         run: terraform fmt -check -recursive
+        continue-on-error: true
 
       - name: Init
+        id: init
         run: terraform init -input=false
+        continue-on-error: true
+
+      - name: Validate
+        id: validate
+        run: terraform validate -no-color
+        continue-on-error: true
+
+      - name: Checkov
+        id: checkov
+        run: |
+          pip install -q checkov
+          checkov -d . --framework terraform --compact --quiet 2>&1 | tee checkov.txt
+          exit ${PIPESTATUS[0]}
+        continue-on-error: true
+
+      - name: Plan
+        id: plan
+        run: terraform plan -no-color -input=false
+        continue-on-error: true
+
+      - name: Faire échouer le job si une étape a échoué
+        if: always() && contains(join(steps.*.outcome, ','), 'failure')
+        run: exit 1
