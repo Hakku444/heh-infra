@@ -2,8 +2,10 @@
 set -euo pipefail
 
 REGION="us-east-1"
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+
 for ENV in dev staging prod; do
-  B="heh-tfstate-${ENV}"
+  B="heh-tfstate-${ENV}-${ACCOUNT_ID}"
 
   aws s3api create-bucket --bucket "$B" --region "$REGION"
 
