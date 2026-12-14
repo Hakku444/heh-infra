@@ -2,6 +2,74 @@
 
 Automatisation du déploiement d'une infrastructure AWS avec Terraform et GitHub Actions.
 
+## Structure du dépôt
+
+```text
+heh-infra/
+├── docs/
+│   └── journal_ia.md
+├── scripts/
+│   └── create_bucket.sh
+├── terraform/
+│   ├── modules/
+│   │   └── application/
+│   │       ├── templates/
+│   │       │   └── user_data.sh.tpl
+│   │       ├── main.tf
+│   │       ├── outputs.tf
+│   │       └── variables.tf
+│   └── environments/
+│       └── dev/
+│           ├── network/
+│           │   ├── .terraform.lock.hcl
+│           │   ├── backend.tf
+│           │   ├── main.tf
+│           │   ├── outputs.tf
+│           │   ├── terraform.tfvars
+│           │   └── variables.tf
+│           └── application/
+│               ├── .terraform.lock.hcl
+│               ├── backend.tf
+│               ├── main.tf
+│               ├── outputs.tf
+│               ├── terraform.tfvars
+│               └── variables.tf
+├── .gitignore
+└── README.md
+```
+
+## Buckets d'état
+
+Le suffixe fixe choisi aléatoirement est `4822856`. Les noms utilisés en région `us-east-1` sont :
+
+| Environnement | Bucket |
+|---|---|
+| dev | `heh-tfstate-dev-4822856` |
+| staging | `heh-tfstate-staging-4822856` |
+| prod | `heh-tfstate-prod-4822856` |
+
+
+## Déployer dev
+
+Prérequis : Terraform 1.10 ou plus récent, AWS CLI configuré et accès AWS autorisé. Depuis la racine du dépôt, créer d'abord les buckets
+
+```bash
+bash scripts/create_bucket.sh
+```
+
+Déployer le réseau, puis l'application :
+
+```bash
+terraform -chdir=terraform/environments/dev/network init
+terraform -chdir=terraform/environments/dev/network plan
+terraform -chdir=terraform/environments/dev/network apply
+
+terraform -chdir=terraform/environments/dev/application init
+terraform -chdir=terraform/environments/dev/application plan
+terraform -chdir=terraform/environments/dev/application apply
+```
+
+
 ## Problèmes rencontrés
 
 | Date | Fiche | Problème | Résolution |
@@ -13,3 +81,4 @@ Automatisation du déploiement d'une infrastructure AWS avec Terraform et GitHub
 | Fiche | Durée |
 |---:|---:|
 | 1 | 20 min |
+| 2 | 40 min |
