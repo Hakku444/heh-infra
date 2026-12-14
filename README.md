@@ -69,6 +69,14 @@ terraform -chdir=terraform/environments/dev/application plan
 terraform -chdir=terraform/environments/dev/application apply
 ```
 
+## Détruire dev
+
+Détruire dans l'ordre inverse, l'application puis le réseau. Terraform demande confirmation avant chaque destruction :
+
+```bash
+terraform -chdir=terraform/environments/dev/application destroy
+terraform -chdir=terraform/environments/dev/network destroy
+```
 
 ## Problèmes rencontrés
 
