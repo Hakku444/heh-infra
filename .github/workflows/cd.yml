@@ -58,6 +58,16 @@ jobs:
           path: ${{ matrix.dir }}/tfplan
           retention-days: 3
 
+      - name: Approbation manuelle
+        if: matrix.env == 'dev'
+        uses: trstringer/manual-approval@v1
+        with:
+          secret: ${{ github.TOKEN }}
+          approvers: Hakku444
+          minimum-approvals: 1
+          issue-title: "Approbation du déploiement ${{ matrix.env }} - ${{ matrix.dir }}"
+          issue-body: "Commentez `approved` pour autoriser le déploiement de ce plan Terraform."
+
       - name: Apply
         run: terraform apply -input=false tfplan
 
