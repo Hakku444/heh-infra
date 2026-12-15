@@ -66,3 +66,4 @@ resource "aws_instance" "web" {
     Name = "${local.name}-web"
   }
 }
+# test scénario 5
