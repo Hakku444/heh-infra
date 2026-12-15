@@ -22,6 +22,7 @@ jobs:
         dir:
           - terraform/environments/dev/network
           - terraform/environments/dev/application
+          - terraform/environments/staging/network
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
@@ -158,6 +159,7 @@ jobs:
         run: exit 1
 
   all-green:
+    name: check
     if: always()
     needs: [ci]
     runs-on: ubuntu-latest
