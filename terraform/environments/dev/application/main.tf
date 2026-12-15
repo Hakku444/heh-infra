@@ -30,4 +30,4 @@ module "application" {
   subnet_id     = data.terraform_remote_state.network.outputs.public_subnet_ids[0]
   instance_type = var.instance_type
 }
-# Ceci est un commentaire (déploiment 2)
+# test scenario 6
