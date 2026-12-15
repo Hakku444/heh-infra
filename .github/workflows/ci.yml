@@ -159,6 +159,7 @@ jobs:
         run: exit 1
 
   all-green:
+    name: check
     if: always()
     needs: [ci]
     runs-on: ubuntu-latest
