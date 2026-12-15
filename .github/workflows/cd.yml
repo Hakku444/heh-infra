@@ -59,7 +59,7 @@ jobs:
           retention-days: 3
 
       - name: Approbation manuelle
-        if: matrix.env == 'dev'
+        if: matrix.env == 'prod'
         uses: trstringer/manual-approval@v1
         with:
           secret: ${{ github.TOKEN }}
