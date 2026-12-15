@@ -1,3 +1,4 @@
+
 locals {
   name = "${var.project}-${var.env}"
 }
@@ -8,6 +9,8 @@ data "aws_ssm_parameter" "al2023" {
 }
 
 resource "aws_security_group" "web" {
+  # checkov:skip=CKV_AWS_260:HTTP public exigé par le sujet (serveur web)
+  # checkov:skip=CKV_AWS_382:Trafic sortant complet exigé par le sujet
   name        = "${local.name}-web-sg"
   description = "HTTP uniquement (pas de SSH)"
   vpc_id      = var.vpc_id
@@ -34,11 +37,15 @@ resource "aws_security_group" "web" {
 }
 
 resource "aws_instance" "web" {
+  # checkov:skip=CKV_AWS_88:IP publique exigée par le sujet
+  # checkov:skip=CKV2_AWS_41:Aucun accès AWS nécessaire depuis l'instance
   ami                         = data.aws_ssm_parameter.al2023.value
   instance_type               = var.instance_type
   subnet_id                   = var.subnet_id
   vpc_security_group_ids      = [aws_security_group.web.id]
   associate_public_ip_address = true
+  monitoring                  = true
+  ebs_optimized               = true
 
   user_data = templatefile("${path.module}/templates/user_data.sh.tpl", {
     project = var.project
@@ -48,6 +55,11 @@ resource "aws_instance" "web" {
 
   metadata_options {
     http_tokens = "required" # IMDSv2
+  }
+
+
+  root_block_device {
+    encrypted = true
   }
 
   tags = {
