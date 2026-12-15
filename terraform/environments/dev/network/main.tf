@@ -30,3 +30,4 @@ module "vpc" {
   single_nat_gateway     = var.single_nat_gateway
   one_nat_gateway_per_az = !var.single_nat_gateway
 }
+# Ceci est un commentaire (déploiment)
