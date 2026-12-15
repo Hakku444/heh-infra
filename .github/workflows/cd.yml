@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "terraform/**"
-      - ".github/workflows/cd.yml"
+      - "terraform/environments/**"
 
 permissions:
   contents: read
   issues: write
+  actions: read
 
 env:
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -18,26 +18,67 @@ env:
   AWS_DEFAULT_REGION: us-east-1
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+      count: ${{ steps.detect.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Détecter les composants modifiés
+        id: detect
+        run: |
+          git diff --name-only "${{ github.event.before }}" "${{ github.sha }}" > changed.txt
+          dirs=$(grep -E '^terraform/environments/[^/]+/[^/]+/' changed.txt | cut -d/ -f1-4 | sort -u || true)
+          list=""
+          for d in $dirs; do
+            ls "$d"/*.tf >/dev/null 2>&1 || continue
+            env=$(echo "$d" | cut -d/ -f3)
+            comp=$(echo "$d" | cut -d/ -f4)
+            list+="$env $comp $d"$'\n'
+          done
+          matrix=$(printf '%s' "$list" | jq -R -s -c '
+            split("\n")
+            | map(select(length > 0) | split(" ") | {env: .[0], component: .[1], dir: .[2]})
+            | sort_by([
+                (if .env == "dev" then 0 elif .env == "staging" then 1 elif .env == "prod" then 2 else 3 end),
+                (if .component == "network" then 0 else 1 end)
+              ])')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "count=$(echo "$matrix" | jq length)" >> "$GITHUB_OUTPUT"
+          echo "Composants détectés : $matrix"
+
   deploy:
+    name: ${{ matrix.env }} ${{ matrix.component }}
+    needs: detect
+    if: needs.detect.outputs.count != '0'
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       max-parallel: 1
-      fail-fast: true
       matrix:
-        include:
-          - env: dev
-            dir: terraform/environments/dev/network
-          - env: dev
-            dir: terraform/environments/dev/application
-          - env: staging
-            dir: terraform/environments/staging/network
-          - env: staging
-            dir: terraform/environments/staging/application
+        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ordre network puis application
+        if: matrix.component != 'network'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "${{ matrix.env }} network" and .conclusion == "failure")] | length')
+          if [ "$failed" != "0" ]; then
+            echo "network ${{ matrix.env }} a échoué : application non déployé"
+            exit 1
+          fi
+
       - uses: hashicorp/setup-terraform@v3
 
       - name: Init
@@ -58,18 +99,19 @@ jobs:
       - name: Conserver le plan
         uses: actions/upload-artifact@v4
         with:
-          name: tfplan-${{ matrix.env }}-${{ strategy.job-index }}
+          name: tfplan-${{ matrix.env }}-${{ matrix.component }}
           path: ${{ matrix.dir }}/tfplan
           retention-days: 3
 
       - name: Approbation manuelle
         if: matrix.env == 'prod'
+        timeout-minutes: 30
         uses: trstringer/manual-approval@v1
         with:
-          secret: ${{ github.TOKEN }}
+          secret: ${{ github.token }}
           approvers: Hakku444
           minimum-approvals: 1
-          issue-title: "Approbation du déploiement ${{ matrix.env }} - ${{ matrix.dir }}"
+          issue-title: "Approbation du déploiement ${{ matrix.env }} - ${{ matrix.component }}"
           issue-body: "Commentez `approved` pour autoriser le déploiement de ce plan Terraform."
 
       - name: Apply
