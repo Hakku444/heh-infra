@@ -11,6 +11,8 @@ provider "aws" {
 }
 
 module "vpc" {
+  # checkov:skip=CKV_TF_1:Module officiel terraform-aws-modules issu du registre Terraform, version limitée par la contrainte ~> 5.0 ; pas d'épinglage par commit hash dans ce projet
+
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 5.0"
 
