@@ -6,6 +6,7 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  actions: read
 
 env:
   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -14,21 +15,66 @@ env:
   AWS_DEFAULT_REGION: us-east-1
 
 jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+      count: ${{ steps.detect.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Détecter les composants modifiés
+        id: detect
+        run: |
+          git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > changed.txt
+          dirs=$(grep -E '^terraform/environments/[^/]+/[^/]+/' changed.txt | cut -d/ -f1-4 | sort -u || true)
+          list=""
+          for d in $dirs; do
+            ls "$d"/*.tf >/dev/null 2>&1 || continue
+            env=$(echo "$d" | cut -d/ -f3)
+            comp=$(echo "$d" | cut -d/ -f4)
+            list+="$env $comp $d"$'\n'
+          done
+          matrix=$(printf '%s' "$list" | jq -R -s -c '
+            split("\n")
+            | map(select(length > 0) | split(" ") | {env: .[0], component: .[1], dir: .[2]})
+            | sort_by([
+                (if .env == "dev" then 0 elif .env == "staging" then 1 elif .env == "prod" then 2 else 3 end),
+                (if .component == "network" then 0 else 1 end)
+              ])')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "count=$(echo "$matrix" | jq length)" >> "$GITHUB_OUTPUT"
+          echo "Composants détectés : $matrix"
+
   ci:
+    name: ${{ matrix.env }} ${{ matrix.component }}
+    needs: detect
+    if: needs.detect.outputs.count != '0'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
-        dir:
-          - terraform/environments/dev/network
-          - terraform/environments/dev/application
-          - terraform/environments/staging/network
-          - terraform/environments/staging/application
+        include: ${{ fromJSON(needs.detect.outputs.matrix) }}
     defaults:
       run:
         working-directory: ${{ matrix.dir }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ordre network puis application
+        if: matrix.component != 'network'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.name == "${{ matrix.env }} network" and .conclusion == "failure")] | length')
+          if [ "$failed" != "0" ]; then
+            echo "network ${{ matrix.env }} a échoué : application non traité"
+            exit 1
+          fi
 
       - uses: hashicorp/setup-terraform@v3
 
@@ -73,6 +119,15 @@ jobs:
           terraform plan -no-color -input=false 2>&1 | tee plan.txt
           exit ${PIPESTATUS[0]}
         continue-on-error: true
+
+      - name: Publier le plan
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ matrix.env }}-${{ matrix.component }}
+          path: ${{ matrix.dir }}/plan.txt
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Commentaire de la PR
         if: always()
@@ -162,9 +217,10 @@ jobs:
   all-green:
     name: check
     if: always()
-    needs: [ci]
+    needs: [detect, ci]
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@release/v1
         with:
+          allowed-skips: ci
           jobs: ${{ toJSON(needs) }}
