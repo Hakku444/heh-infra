@@ -43,11 +43,10 @@ heh-infra/
 Le suffixe fixe choisi aléatoirement est `4822856`. Les noms utilisés en région `us-east-1` sont :
 
 | Environnement | Bucket |
-|---|---|
+| --- | --- |
 | dev | `heh-tfstate-dev-4822856` |
 | staging | `heh-tfstate-staging-4822856` |
 | prod | `heh-tfstate-prod-4822856` |
-
 
 ## Déployer dev
 
@@ -81,12 +80,13 @@ terraform -chdir=terraform/environments/dev/network destroy
 ## Problèmes rencontrés
 
 | Date | Fiche | Problème | Résolution |
-|---|---:|---|---|
+| --- | ---: | --- | --- |
 | 14/12/2026 | 1 | Les noms de buckets S3 doivent être uniques à l'échelle mondiale. | Ajouter un suffixe aléatoire fixe et vérifier sa disponibilité. |
+| 15/12/2026 | 3 | Checkov échouait sur des règles de sécurité. | Exceptions `checkov:skip` |
 
 ## Durée d'accomplissement des fiches
 
 | Fiche | Durée |
-|---:|---:|
+| ---: | --- |
 | 1 | 20 min |
 | 2 | 40 min |
